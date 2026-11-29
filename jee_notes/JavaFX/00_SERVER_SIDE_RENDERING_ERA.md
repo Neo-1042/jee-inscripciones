@@ -49,7 +49,7 @@ The browser receives ready-to-display HTML and renders the page; subsequent requ
 
 ## Example 2: Choosing Between JSP rendering and JavaFX Desktop Client
 
-An engineering team is modernizing an internal operations tool that displays live telemetry systems, interactive timelines and multi-panel inspectors alongside enterprise database records. How should they evaluate SSR vs a rich Java GUI?
+An engineering team is modernizing an **internal operations tool** that displays **live telemetry** systems, **interactive timelines** and **multi-panel inspectors** alongside enterprise database records. How should they evaluate SSR vs a **rich Java GUI**?
 
 ### 1. Audit interaction and state demands
 

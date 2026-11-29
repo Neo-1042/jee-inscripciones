@@ -35,9 +35,9 @@ While standard web frameworks like `React` (a JS library, actually) and `Angular
 ## Worked Examples
 
 ### 1. Assembling a Stage, Scene and Scene Graph
-Build a JavaFX login window containing a username input and submit button. Then, display it on the primary window.
+Build a JavaFX login window containing a **username input** and **submit button**. Then, display it on the primary window.
 
-i. **Create Leaf Control Nodes** (leaf nodes must exist before being added to containers). Instantiate the terminal UI controls that users interact with directly:
+i. **Create Leaf Control Nodes** (*leaf nodes must exist before being added to containers*). Instantiate the terminal UI controls that users interact with directly:
 
 ```java
 TextField usernameField = new TextField();
@@ -80,3 +80,11 @@ ii. **Swap the Active Scene on the Existing Stage** (Must execute on the JavaFX 
 ```java
 loginButton.setOnAction(event -> primaryStage.setScene(dashboardScene));
 ```
+
+### Interesting Quiz
+
+- *How does UI updating in JavaFX differ architecturally from React's rendering model?*  
+JavaFX mutates a retained-mode Scene Graph directly through observable properties, whereas React re-renders component trees and reconciles a Virtual DOM diff against the actual browser DOM.
+
+- *When integrating a JavaFX desktop client with a Java EE backend, which architectural advantage does JavaFX provide over Angular or React?*  
+Client and server can directly share compiled Java domain classes, validation annotations and binary or strongly typed RPC (Remote Procedure Call) protocols without JSON/TypeScript translation layers. Since both tiers run on the JVM, JavaFX can reuse the exact same JAR artifacts, DTOs and business validation rules as the Java EE backend.
