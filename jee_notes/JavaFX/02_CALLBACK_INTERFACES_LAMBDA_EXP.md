@@ -24,5 +24,84 @@ public interface EventHandler <T extends Event> extends EventListener {
 public interface Callback<P, R> {
     R call(P param);
 }
+```
 
+When a user triggers an `ActionEvent`, JavaFX routes that event through the Scene Graph in two phases, before and after reaching the target control. An event travels downward in this way:
+
+`Stage` ---> `Scene` ---> `RootNode` ---> `ParentNode` ---> `TargetNode`
+
+during the **Event Dispatching (Capturing)**, then it travels back upward during **Event Handling (Bubbling)** to execute matching `EventHandler` listeners.
+
+![Event Dispatching and Bubbling](../images/JavaFX_EventHandler.png) *JavaFX event dispatching and bubbling. Made with Google AI*
+
+# Anonymous Inner Classes vs Lambda Expressions
+
+Before Java 8, developers implemented `EventHandler` or `Callback` inline using **anonymous inner classes**. While functional, anonymous inner classes require repeating the interface name, generic type parameter and method signature for every listener (Personally, I think this is better), cluttering UI controller classes that orchestrate multiple Java EE service calls.
+
+Lambda expressions provide a compact syntax:  
+```java
+(parameters) -> {
+    statements;
+}
+```
+that implements the single abstract method directly:
+```java
+// 1] Anonymous inner class approach
+submitButton.setOnAction(new EventHandler<ActionEvent>() {
+    @Override
+    public void handle(ActionEvent event) {
+        orderFacade.submirOrder(currentOrder);
+    }
+});
+
+// 2] Lambda expression approach
+submitButton.setOnAction(event -> orderFacade.submitOrder(currentOrder));
+```
+
+## Deeper Differences: abstract inner class vs lambda expr
+
+Beyond shorter syntax, anonymous inner classes and lambda expressions differ in how they compile and resolve scope inside a JavaFX controller:
+
+| Aspect   |  Anonymous Inner Class   |   Lambda Expression  |
+| :---     | :---    |   :---   |
+| Syntax | Full class instantiation and method header  | Parameter list, arrow token and body |
+| Meaning of `this` | Refers to the inner listener object | Refers to the enclosing JavaFX Controller |
+| Compiled Bytecode | Emits a separate `Controller$1.class` file | Uses `invokeddynamic` with no extra `.class` file. |
+| Local Variable Access | Captures only `final` or effectively final variables | Captures only `final` or effectively final classes |
+
+Let's work examples where UI controls trigger backend service actions.
+
+### E1] Refactoring an Anonymous Inner Class Handler to a Lambda
+
+Refactor a JavaFX `Button` listener that validates input and calls a Java EE session bean from an anonymous inner class into a lambda expression:
+
+```java
+// Original code
+syncButton.setOnAction(new EventHandler<ActionEvent>() {
+    @Override
+    public void handle(ActionEvent event) {
+        this.logEvent(event); // Compilation error: logEvent belongs to the controller
+        inventoryService.synchronize();
+    }
+});
+```
+
+1. **Verify the Target Functional Interface**
+
+Confirm that `syncButton.setOnAction(...)` accepts `EventHandler<ActionEvent>`, which declares a single abstract method (SAM) `void handle(ActionEvent event);`.
+
+2. **Replace Class Boilerplate with Lambda Syntax**
+
+Remove `new EventHandler<ActionEvent>()`, `@Override` and `public void handle`, leaving the inferred parameter `event` followed by the `->` operator.
+
+3. **Align Controller Scope References**
+
+Keep `this.logEvent(event)` inside the lambda body (unlike an anonymous inner class, `this` in a lambda resolves directly to the JavaFX enclosing controller instance).
+
+```java
+// Code Refactor to Lambda (Java 8)
+syncButton.setOnAction((event) -> {
+    this.logEvent(event);
+    inventoryService.synchronize();
+});
 ```
