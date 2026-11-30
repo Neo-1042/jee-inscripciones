@@ -105,3 +105,54 @@ syncButton.setOnAction((event) -> {
     inventoryService.synchronize();
 });
 ```
+
+### E2] Combining CallBack and ActionEvent Lambdas in a UI Controller
+
+Configure a `TableColumn` using a `Callback` cell value factory and attach an `ActionEvent` lambda to a refresh button that reloads records from a Java EE backend.
+
+```java
+public class InvoiceController {
+
+    private TableColumn<Invoice, String> statusColumn;
+    private Button refreshButton;
+    private InvoiceServiceClient invoiceClient;
+
+    public void initialize() {
+        // Bind Callback and ActionEvent handlers here
+    }
+}
+```
+
+1. **Implement Callback for the TableColumn Factory**
+
+Pass a lambda matching `Callback<CellDataFeatures<Invoice,String>, ObservableValue<String>>` to `setCellValueFactory` so each cell returns its observable status property. *Note: I did not understand this at all. Maybe when I write the actual code, I'll get it.*
+
+2. **Wire the ActionEvent Lambda on the Refresh Button**
+
+Attach `event -> refreshInvoices()` via `setOnAction` so clicking the button fetches updated DTOs from `invoiceClient`.
+
+3. **Inspect or Consume the Event When Necessary**
+
+Call `event.getSource()` if sharing one handler across multiple buttones, or invoke `event.consume()` to stop the `ActionEvent` from bubbling further up the Scene Graph.
+
+```java
+public void initialize() {
+
+    statusColumn.setCellValueFactory(cellData -> cellData.getValue().statusProperty());
+
+    refreshButton.setOnAction(event -> {
+        refreshInvoices();
+        event.consume();
+    });
+}
+```
+
+<u>Quiz Notes</u>:
+
+- A functional interface is a perfect candidate for lambda expressions since it has a Single Abstract Method (SAM), allowing the compiler to match a lambda expression's signature unambiguously.
+
+- When should you use `javafx.util.Callback` instead of `javafx.event.EventHandler` in a JavaFX UI?  
+When a JavaFX control needs your code to accept an input object and return a computed value, such as a TableView cell factory. Callback defines `R call(P param)` with a non-void return type, making it ideal for **factories** and **value extractors**.
+
+- Inside a JavaFX controller method, you declare a local counter variable and attempt to increment it inside a button's lambda ActionEvent handler. Why does the compiler reject this code?  
+Local variables referenced inside a lambda expression must be final or effectively final. Because a lambda captures local variables by value and may execute later on the JavaFX Application Thread, mutating a local primitive or reference violates the effectively final rule.
