@@ -1,0 +1,29 @@
+# JavaFX Properties and Data Binding
+
+In enterprise desktop applications integrating JavaFX frontends with Java EE backends, keeping user interface controls synchronized with domain models can quickly turn into a tangle of manual event listeners. **JavaFX Properties and Data Binding** solve this by wrapping state in observable objects that automatically propagate updates between your data layer and UI components. Mastering these abstractions eliminates boilerplate synchronization code and establishes a clean separation between presentation and business logic.
+
+# Core Concepts
+
+## ObservableValue, Property and ChangeListener
+
+Standard JavaBeans fields hold raw values without notifying external code when those values change. JavaFX replaces passive fields with an **observable property hierarchy** under `javafx.beans`:
+
+- `ObservableValue<T>`: A read-only wrapper around a value of type `T` that allows **observers** to read its current state via `getValue()` and **subscribe to updates**. It exposes **state changes** without granting callers permission to mutate the underlying value.
+
+- `Property<T>`: A writable subinterface extending both `ObservableValue<T>` and `WritableValue<T>`. Concrete classes such as `SimpleStringProperty`, `SimpleDoubleProperty` and `SimpleObjectProperty<T>` let you read (`get()`), modify (`set()`), and **bind values directly to other observables**.
+
+- `ChangeListener<T>`: A functional interface registered via `addListener(...)` that executes its `changed(observable, oldValue, newValue)` callback eagerly whenever the observed value changes. (By contrast, `InvalidationListener` fires lazily when a value becomes invalid without immediately forcing recalculation)
+
+| Interface | Role  | Key Methods  | Mutability |
+| :---  | :---  | :---  | :---  |
+| `ObservableValue<T>` | Exposes a value for observation  | `getValue()`, `addListener(...)` | Read-only |
+| `Property<T>` | Stores, mutates and binds state | `get()`, `set()`, `bind()`, `bindBidirectional()` | Read and write |
+| `ChangeListener<T>` | Reacts to concrete value transitions | `changed(obs, oldVal, newVal)` | Callback observer |
+
+# Unidirectional and Bidirectional Data Binding
+
+Data binding links properties declaratively so updates flow automatically wihtout writing manual `ChangeListener` callbacks:
+
+- **Unidirectional Binding** (`bind`): Connects a writable target `Property<T>` to a read-only or writable source `ObservableValue` (`target.bind(source)`). Updates flow strictly in one direction **from source to target**, and calling `set()` directly on a unidirectionally bound target throws a `RuntimeException`. Use unidirectional bindings for derived or read-only UI elements, such as status `Label`.
+
+- **Bidirectional Binding** (`bindDirectional`): Connects two writable `Property<T>` instances of the same type (`propA.bindBidirectional(propB)`). Modifying either property immediately updates the other and neither property is locked from direct `set()` calls. Use bidirectional bindings for **interactive input controls**, such as binding a `TextField` to an **editable field** on a domain model.
