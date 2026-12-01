@@ -101,3 +101,16 @@ Use `bind` on `previewLabel.textProperty()` so the label always mirrors the mode
 previewLabel.textProperty().bind(customer.fullNameProperty());
 customer.setFullName("Johny Cash"); // Updates both TextField and Label
 ```
+
+<u>Quiz Notes</u>:
+
+- `Property<T>` extends `ObservableValue<T>` to add write access and binding capabilities, whereas `ObservableValue<T>` only supports reading and observing via `getValue()` and `addListener()`. `Property<T>` extends both `ObservableValue<T>` and `WritableValue<T>` to support `set()` and `bind()`.
+
+- `ChangeListener` defines `changed(ObservableValue obs, T oldValue, T newValue);`, giving handlers access to the source and both values.
+
+- A JavaFX form displays an editable `TextField` for a customer's email address and a read-only `Label`showing the active email in a summary header. Which binding strategy fits best?  
+Bind the `TextField` bidirectionally to the model's `emailProperty` and bind the Label unidirectionally to the model's `labelProperty`.
+
+- If the application code tries to call `statusLabel.setText("Ready")` while `statusLabel.textProperty()` is unidirectionally bound to `model.statusProperty()`, a RuntimeException will be thrown because a bound property cannot be set directly.
+
+- `Property.bind` accepts an `ObservableValue` parameter, whereas `Property.bindBidirectional` requires a `Property` parameter because unidirectional binding only reads and observes the source, whereas bidirectional binding must also write updates back to the peer.
