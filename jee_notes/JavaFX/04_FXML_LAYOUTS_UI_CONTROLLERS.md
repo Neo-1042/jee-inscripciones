@@ -115,3 +115,23 @@ private void handleLogin(ActionEvent event) {
     statusLabel.setText("Authenticating " + user + "...");
 }
 ```
+
+## E2] Loading the FXML View with a Controller Factory
+
+In a JavaFX client integrated with Java EE services, controllers often need **constructor-injected service proxies**. Configure `FXMLLoader` with a controller factory before calling `load()`.
+
+1. **Point `FXMLLoader` using the classpath URL of `login.fxml` inside `src/main/resources`**.
+
+```java
+FXMLLoader loader = new FXMLLoader(
+    getClass().getResource("/com/example/login.fxml")
+);
+```
+
+2. **Register a Custom Controller Factory**
+
+Supply a lambda to `setControllerFactory` so `FXMLLoader` constructs `LoginController` with a shared `AuthServiceClient` instead of invoking a no-argument constructor.
+
+```java
+// AuthServiceClient authClient = new AuthServiceClient("");
+```
