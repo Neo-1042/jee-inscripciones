@@ -156,3 +156,20 @@ primaryStage.setScene(new Scene(root, 360, 240));
 primaryStage.setTitle("Enterprise Client Login");
 primaryStage.show();
 ```
+
+<u>Quiz Notes:</u>
+
+- The attribute `fx:controller` specifies the fully qualified class name of the controller that FXMLLoader instatiates and binds to the FXML document.
+
+- `@FXML private String name;` grants reflective access to the `FXMLLoader` to inject the matching `fx:id` node into a **non-public** field.
+
+- `FXMLLoader` injects @FXML fields only after the controller constructor finishes executing. Post-injection, setup belongs to the `initialize()` method.
+
+- In order to link the controller class to a submit order button, the following method signature must be binded:
+
+```java
+@FXML
+private void submitOrder(ActionEvent event);
+```
+
+- Call `loader.setControllerFactory(...)` to supply a factory that constructs the controller with the service client before calling `loader.load()`. `setControllerFactory()` overrides `FXMLLoader`'s default no-arg reflective instantiation, enabling constructor dependency injection before @FXML injection and `initialize()` occur.
