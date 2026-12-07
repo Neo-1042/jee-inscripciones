@@ -133,5 +133,26 @@ FXMLLoader loader = new FXMLLoader(
 Supply a lambda to `setControllerFactory` so `FXMLLoader` constructs `LoginController` with a shared `AuthServiceClient` instead of invoking a no-argument constructor.
 
 ```java
-// AuthServiceClient authClient = new AuthServiceClient("");
+AuthServiceClient authClient = new AuthServiceClient("https://api.example.com");
+loader.setControllerFactory(controllerClass -> {
+    if(controllerClass == LoginController.class) {
+        return new LoginController(authClient);
+    }
+    try {
+        return controllerClass.getDeclaredConstructor().newInstance();
+    } catch (Exception e) {
+        throw new RuntimeException(e);
+    }
+});
+```
+
+3. **Load the Scene Graph onto the Primary Stage**
+
+Call `loader.load()` to parse the XML, inject all `@FXML` fields, execute `initialize()` and display the resulting scene graph:
+
+```java
+Parent root = loader.load();
+primaryStage.setScene(new Scene(root, 360, 240));
+primaryStage.setTitle("Enterprise Client Login");
+primaryStage.show();
 ```
