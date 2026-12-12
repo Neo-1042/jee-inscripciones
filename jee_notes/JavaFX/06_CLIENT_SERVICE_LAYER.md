@@ -20,3 +20,17 @@ All scene graph mutations must run on the **JavaFX Application Thread**, while b
 | **Core Method to Override** | `call()` | `createTask()` | 
 | **Primary Use Case** | One-off startup initialization | Repeated user-triggered backend requests | 
 | **State & Property Binding** | Bound to one execution instance | Persists across restarts for stable UI binding | 
+
+![img](../images/JavaFX_background_tasks.png)
+
+A **User Event** on the JavaFX application thread initiates work on a **Task background thread**, which sends the **Network request** to the **Remote Server** and processes the response off-thread before **marshaling** (JSON<->POJO) the final **Udate UI** step back onto the application thread.
+
+# Architecting a Decoupled Client-Side Service Layer
+
+Placing JAX-RS client code, JSON deserialization and thread management directly inside an FXML controller tightly couples presentation logic to backend transport details. A well-designed client-side service layer introduces a dedicated boundary between the UI and Java EE endpoints:
+
+1. **Encapsulate Transport & DTO Mapping**: Dedicated client service classes (such as `OrderService` extending `Service`) wrap **HTTP/JAX-RS** calls and convert backend payloads into client-ready domain models inside `call()`.
+
+2. **Expose Declarative Observable State**: Instead of pushing UI updates from background threads, the service layer exposes **read-only JavaFX properties** (`valueProperty()`, `runningProperty()`, `messageProperty()`, `exceptionProperty()`). Controllers bind UI controls directly to these properties.
+
+3. **Centralize Lifecycle & Error Policies**: Cancellation tokens, retry triggers(`restart()`), and **transport-level exception translation** live in the service layer, leaving controllers responsible solely for user gestures and visual feedback.
