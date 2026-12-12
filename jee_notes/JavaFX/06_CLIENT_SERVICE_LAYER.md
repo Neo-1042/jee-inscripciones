@@ -8,11 +8,11 @@ In enterprise desktop applications, **Client-Side Service Layer Design** prevent
 
 JavaFX enforces a single-threaded UI rule:
 
-All scene graph mutations must run on the **JavaFX Application Thread**, while blocking I/O and remote Java EE calls must run on background worker threads. The `javafx.concurrent` package provides two core classes to manage this boundary safely:
+All scene graph mutations must run on the **JavaFX Application Thread**, while blocking I/O and **remote Java EE calls** must run on **background worker threads**. The `javafx.concurrent` package provides two core classes to manage this boundary safely:
 
 1. `javafx.concurrent.Task`: Represents a one-shot background unit of work that implements `Runnable` and `Future`. You override `call()` to execute **blocking logic on a background thread**, and use helper methods like `updateProgress()` or `updateMessage()` to **safely publish state** back to the UI thread. Because a `Task` transitions terminally to `SUCCEEDED`, `FAILED` or `CANCELLED`, it cannot be restarted once completed.
 
-2. `javafx.concurrent.Service`: Acts as a **reusable factory and lifecycle manager** for `Task` instances. You override `createTask()` to instantiate a fresh `Task` on demand, allowing the UI to call `start()`, `cancel()` or `restart()` repeatedly across multiple user interactions while binding to consistent observable properties (`valueProperty()`, `runningProperty()` and `exceptionProperty()`).
+2. `javafx.concurrent.Service`: Acts as a **reusable factory and lifecycle manager** for `Task` instances. You override `createTask()` to instantiate a fresh `Task` on demand, allowing the UI to call `start()`, `cancel()` or `restart()` repeatedly **across multiple user interactions** while binding to consistent and observable properties (such as `valueProperty()`, `runningProperty()` and `exceptionProperty()`).
 
 | Feature  | `Task` | `Service`  |
 | :---  | :---  | :---  |
@@ -27,10 +27,55 @@ A **User Event** on the JavaFX application thread initiates work on a **Task bac
 
 # Architecting a Decoupled Client-Side Service Layer
 
-Placing JAX-RS client code, JSON deserialization and thread management directly inside an FXML controller tightly couples presentation logic to backend transport details. A well-designed client-side service layer introduces a dedicated boundary between the UI and Java EE endpoints:
+Placing **JAX-RS = Jakarta RESTful Web Services** client code, JSON deserialization and thread management directly inside an FXML controller tightly couples presentation logic to backend transport details. A well-designed client-side service layer introduces a dedicated boundary between the UI and Java EE endpoints:
 
 1. **Encapsulate Transport & DTO Mapping**: Dedicated client service classes (such as `OrderService` extending `Service`) wrap **HTTP/JAX-RS** calls and convert backend payloads into client-ready domain models inside `call()`.
 
 2. **Expose Declarative Observable State**: Instead of pushing UI updates from background threads, the service layer exposes **read-only JavaFX properties** (`valueProperty()`, `runningProperty()`, `messageProperty()`, `exceptionProperty()`). Controllers bind UI controls directly to these properties.
 
 3. **Centralize Lifecycle & Error Policies**: Cancellation tokens, retry triggers(`restart()`), and **transport-level exception translation** live in the service layer, leaving controllers responsible solely for user gestures and visual feedback.
+
+**<u>Note on JAX-RS</u>**: **Jakarta RESTful Web Services** allow you to subsititute "low-level" boilerplate code that handles HTTP by making use of simple annotations that are added to POJOs.
+
+```java
+// REMINDER: Java imports are not recursive:
+import jakarta.ws.rs.*;
+// Hence, these imports are necessary:
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+
+// Base URL path for all endpoints in this class
+@Path("/users")
+public class UserResource {
+
+    // GET /users/{id}
+    @GET
+    @Path("/{id}")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getUser(@PathParam("id") int id) {
+
+        // Simulating a JSON response
+        String jsonResponse = "{\"id\": " + id + ", \"name\": \"Bob\"}";
+
+        return Response.ok(jsonResponse).build();
+    }
+
+    // POST /users
+    @POST
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response createUser(String userPayload) {
+
+        // In a real app, JAX-RS automatically maps JSON to a User object
+        String createdResponse = "{\"status\": \"created\", \"data\": " + userPayload + "}";
+        
+        return Response.status(Response.Status.CREATED)
+                       .entity(createdResponse)
+                       .build();
+    }
+
+    // When @Produces + @Consumes are paired with a JSON library (such as Jackson or JSON-B), you can use a custom User Java class instead of raw String variables.
+
+    // "Response" gives you full control over the HTTP status code (like 200 OK or 201 Created).
+}
+```
