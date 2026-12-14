@@ -23,7 +23,7 @@ All scene graph mutations must run on the **JavaFX Application Thread**, while b
 
 ![img](../images/JavaFX_background_tasks.png)
 
-A **User Event** on the JavaFX application thread initiates work on a **Task background thread**, which sends the **Network request** to the **Remote Server** and processes the response off-thread before **marshaling** (JSON<->POJO) the final **Udate UI** step back onto the application thread.
+A **User Event** on the JavaFX application thread initiates work on a **Task background thread**, which sends the **Network request** to the **Remote Server** and processes the response off-thread before **marshaling** (POJO -> JSON) the final **Udate UI** step back onto the application thread.
 
 # Architecting a Decoupled Client-Side Service Layer
 
@@ -79,3 +79,57 @@ public class UserResource {
     // "Response" gives you full control over the HTTP status code (like 200 OK or 201 Created).
 }
 ```
+
+# FXML Examples
+
+Let us build a reusable `Service` for a Java EE REST endpoint and wiring an FXML controller to it via **property bindings**.
+
+## E1] Creating a Reusable Service for a Java EE Endpoint
+
+Design a `CustomerService` class that fetches a list of `Customer` records from a Java EE JAX-RS endpoints without blocking the UI thread.
+
+1. **Extend the JavaFX Service Class**
+
+Subclass `Service` parameterized with the expected return type (`List<Customer>`) and inject the base endpoint URL or REST client dependency via the constructor.
+
+```java
+public class CustomerService extends Service<List<Customer>> {
+
+    private final CustomerRestClient restClient;
+
+    public CustomerService(CustomerRestClient restClient) {
+        this.restClient = restClient;
+    }
+}
+```
+
+2. **Override createTask() for Reusable Execution**
+
+Implement `createTask()` to return a fresh `Task` instance every time the service is started or restarted.
+
+```java
+@Override
+protected Task<List<Customer>> createTask() {
+
+    return new Task<>() {
+        @Override
+        protected List<Customer> call() throws Exception {
+            updateMessage("Fetching customers from server...");
+            if (isCancelled()) {
+                return Collections.emptyList();
+            }
+            List<Customer> customers = restClient.fetchAllCustomers();
+            updateProgress(1,1);
+            return customers;
+        }
+    };
+}
+```
+
+3. **Keep Background Logic Pure Inside call()**
+
+Ensure `call()` never references `Node`, `Stage` or controller fields. Any status updates must go through `updateMessage()` or `updateProgress()`, which marshal values (POJO -> JSON) safely onto the JavaFX Application Thread.
+
+4. **Configure Execution Thread Pool (optional)**
+
+By default, `Service` runs tasks on a **daemon thread pool**, ensuring background network threads never prevent the JVM from exiting when the user closes the primary window.
