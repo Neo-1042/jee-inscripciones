@@ -132,4 +132,48 @@ Ensure `call()` never references `Node`, `Stage` or controller fields. Any statu
 
 4. **Configure Execution Thread Pool (optional)**
 
-By default, `Service` runs tasks on a **daemon thread pool**, ensuring background network threads never prevent the JVM from exiting when the user closes the primary window.
+By default, `Service` runs tasks on a **daemon thread pool**, ensuring background network threads never prevent the JVM from exiting when the user closes the primary window. 
+
+## E2] Wiring an FXML Controller to the Service Layer
+
+Connect `CustomerController` to `CustomerService` so clicking a Refresh button disables duplicate clicks, displays a spinner and populates a `TableView` declaratively.
+
+1. **Bind UI Controls to Service Properties**
+
+In the controller's `initialize()` method, bind the `ProgressIndicator` visibility and `Button` disabled state directly to `customerService.runningProperty()`.
+
+```java
+spinner.visibleProperty().bind(customerService.runningProperty());
+refreshButton.disableProperty().bind(customerService.runningProperty());
+```
+
+2. **Handle Success and Failure Callbacks on the FX Thread**
+
+Register `setOnSucceeded` and `setOnFailed` handlers on `customerService`. Both callbacks execute automatically on the JavaFX Application Thread, making it safe to update scene graph nodes.
+
+```java
+customerService.setOnSucceeded(event -> {
+    customerTable.getItems().setAll(customerService.getValue());
+    statusLabel.setText("Loaded " + customerService.getValue().size() + " records");
+});
+
+customerService.setOnFailed(event -> {
+    Throwable error = customerService.getException();
+    statusLabel.setText("Load failed: " + error.getMessage());
+});
+```
+
+3. **Trigger Execution via restart() on User Action**
+
+In the button's `@FXML` action handler, invoke `customerService.restart()`. Calling `restart()` safely cancels any in-flight request, resets service properties and launches a newly created `Task`.
+
+```java
+@FXML
+private void onRefreshClicked() {
+    customerService.restart();
+}
+```
+
+4. **Cancel In-Flight Requests on View Teardown**
+
+When navigating away from the view or closing the window, call `customerService.cancel()` so abandoned background network responses do not trigger unnecessary UI updates. 
