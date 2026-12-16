@@ -177,3 +177,16 @@ private void onRefreshClicked() {
 4. **Cancel In-Flight Requests on View Teardown**
 
 When navigating away from the view or closing the window, call `customerService.cancel()` so abandoned background network responses do not trigger unnecessary UI updates. 
+
+<u>Quiz Notes</u>:
+
+- `Task` cannot be rerun, while `Service` overrides `createTask()` to support repeated executions.
+
+- JavaFX invokes `call()` on a background thread, so **blocking I/O does not freeze the UI**.
+
+- To keep the `ProgressIndicator` visible only while a client-side Service is fetching data from the backend, the FXML Controller should bind `spinner.visibleProperty()` directly to `service.runningProperty()`.
+
+- The main architectural benefit of **encapsulating JAX-RS calls** inside a dedicated client-side Service class instead of writing inline Task anonymous classes inside an FXML controller is that it decouples UI presentation logic from transport/serialization details and provides a single reusable object whose properties controllers can bind to once.
+
+- When a developer creates a single Task instance as a field in a controller and invokes `new Thread(myTask).start()` every time the user clicks "Refresh", the second thread executes, but `myTask.call()` does not run again because a Task is a single-use FutureTask whose state is already terminal (SUCCEEDED, FAILED or CANCELLED).
+`Service.restart()` is required.
